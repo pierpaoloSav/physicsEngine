@@ -23,5 +23,10 @@ private:
 private:
     Window window;
 
+    // Timestepping variables
+    const float fps = 100;
+    const float deltatime = 1 / fps;
+    float frameStart;
+
     std::vector<Obj*> objs;
 };

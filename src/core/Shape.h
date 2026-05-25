@@ -1,6 +1,7 @@
 #pragma once
 
 #define PIX_SCALE 100
+#define G 9.8f
 
 struct Vec2
 {
@@ -20,6 +21,11 @@ struct Vec2
     Vec2 operator-(const Vec2& other) const
     {
         return { x - other.x, y - other.y };
+    }
+
+    Vec2 operator*(float scalar) const
+    {
+        return { x * scalar, y * scalar };
     }
 };
 
@@ -41,6 +47,22 @@ struct Circle : public Shape
     Vec2 c;
 };
 
+
+struct MassData
+{
+    float mass = 0.0f;
+    float inv_mass = 0.0f;
+
+    MassData(float m)
+    {
+        mass = m;
+        if (mass != 0.0f && mass != (float)__INT_MAX__)
+            inv_mass = 1/mass;
+    }
+
+    MassData() {}
+};
+
 // Abstract
 class Obj
 {    
@@ -48,10 +70,12 @@ public:
     Obj(float mass, Vec2 vel, float e);
     virtual ~Obj() = default;
 
-    virtual void update(float deltatime) = 0;
+    virtual void update(float deltatime);
 
     float getMass();
+    float getInvMass();
     Vec2 getVel();
+    Vec2 getForce();
     float getE();
     bool isStill();
 
@@ -59,13 +83,17 @@ public:
     virtual float getY() = 0;
     virtual Shape *getShape() = 0;
 
+    void applyGravity();
+    void applyForce(Vec2 force);
     void setMass(float mass);
     void setVel(Vec2 vel);
     void setStill(bool still);
+    virtual void setPos(Vec2 pos) = 0;
 
 private:
-    float m_mass;  //kg
+    MassData m_massData;  //kg
     Vec2 m_vel;   //m/s (a metre is scaled by PIX_SCALE)
+    Vec2 m_force; //N
     float m_e;     //generally from 0 to 1
     bool m_still;
 };
@@ -81,6 +109,7 @@ public:
     float getY() override;
 
     Shape *getShape() override;
+    void setPos(Vec2 pos) override;
 
 private:
     AABB m_shape;
@@ -97,6 +126,7 @@ public:
     float getY() override;
 
     Shape *getShape() override;
+    void setPos(Vec2 pos) override;
 
 private:
     Circle m_shape;

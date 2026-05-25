@@ -1,7 +1,4 @@
 #include "Collision.h"
-#include <stdio.h>
-
-//! si verifica clipping ad alte velocità (soprattuto aabb-cerchio), da risolvere
 
 bool Collision::collisionAABB(Manifold *m)
 {
@@ -52,11 +49,24 @@ bool Collision::collisionCircles(Manifold *m)
 
 bool Collision::collisionAABBeCircle(Manifold *m)
 {
-    AABB a = * dynamic_cast<AABB*>(m->a->getShape());
-    Circle b = * dynamic_cast<Circle*>(m->b->getShape());
+    AABB a;
+    Circle b;
     Vec2 *normal = &(m->normal);
 
-    // Get closest point p
+    // Handle both cases: AABB-Circle or Circle-AABB
+    if (dynamic_cast<AABB*>(m->a->getShape()) && dynamic_cast<Circle*>(m->b->getShape()))
+    {
+        a = *dynamic_cast<AABB*>(m->a->getShape());
+        b = *dynamic_cast<Circle*>(m->b->getShape());
+    }
+    else
+    {
+        a = *dynamic_cast<AABB*>(m->b->getShape());
+        b = *dynamic_cast<Circle*>(m->a->getShape());
+    }
+    bool flipped = (dynamic_cast<AABB*>(m->a->getShape()) == nullptr);
+
+    // Get closest point p on AABB to circle center
     Vec2 p;
     p.x = clamp(b.c.x, a.min.x, a.max.x);
     p.y = clamp(b.c.y, a.min.y, a.max.y);
@@ -64,52 +74,103 @@ bool Collision::collisionAABBeCircle(Manifold *m)
     // Checking collision
     if ( !(pointDistance(b.c, p) <= b.radius) ) return false;
 
+    // Special case: circle center is inside the AABB
+    // p == b.c, so we must find the nearest face and push out from there
+    if (p.x == b.c.x && p.y == b.c.y)
+    {
+        float dLeft   = b.c.x - a.min.x;
+        float dRight  = a.max.x - b.c.x;
+        float dTop    = b.c.y - a.min.y;
+        float dBottom = a.max.y - b.c.y;
+
+        float minDist = dLeft;
+        normal->x = -1.0f; normal->y = 0.0f;
+
+        if (dRight < minDist)  { minDist = dRight;  normal->x =  1.0f; normal->y =  0.0f; }
+        if (dTop < minDist)    { minDist = dTop;     normal->x =  0.0f; normal->y = -1.0f; }
+        if (dBottom < minDist) { minDist = dBottom;  normal->x =  0.0f; normal->y =  1.0f; }
+
+        m->penetration = b.radius + minDist;
+        return true;
+    }
+
     *normal = b.c - p;
     *normal = normalize(*normal);
     m->penetration = b.radius - pointDistance(b.c, p);
 
+    if (flipped)
+        *normal = { -normal->x, -normal->y };
     return true;
 }
 
-void Collision::impulseResolution(Manifold *m)
+void Collision::impulseResolution(Manifold *m, float deltatime)
 {
     Obj *a = m->a;
     Obj *b = m->b;
     Vec2 normal = m->normal;
 
     // Vector difference
-    Vec2 vAB;
-    vAB = b->getVel() - a->getVel();
+    Vec2 vAB = b->getVel() - a->getVel();
 
-    // Verify the normal sign
-    if (a->getX() < b->getX()) normal.x = abs(normal.x);
-    else normal.x = -abs(normal.x);
-    if (a->getY() < b->getY()) normal.y = abs(normal.y);
-    else normal.y = -abs(normal.y);
-    
     // Dot product 
     float velAlongNormal = dotProduct(vAB, normal);
 
     // Do not resolve if velocities are separating 
-    if(velAlongNormal > 0)
+    if (velAlongNormal > 0)
         return;
 
     float e = MIN(a->getE(), b->getE());
 
-    // Calculate impulse
-    float i = -(1 + e) * velAlongNormal / (1/a->getMass() + 1/b->getMass());
+    float invMassA = a->getInvMass();
+    float invMassB = b->getInvMass();
+    if (invMassA + invMassB == 0.0f) return;
 
-    // Apply impulse
-    Vec2 impulse;
-    impulse.x = i * normal.x; 
-    impulse.y = i * normal.y;
+    // Calculate impulse
+    float i = -(1 + e) * velAlongNormal / (invMassA + invMassB);
+
+    // Apply impulse as the change in velocity
+    Vec2 impulse = { i * normal.x, i * normal.y };
+
+    a->setVel(a->getVel() - impulse * invMassA);
+    b->setVel(b->getVel() + impulse * invMassB);
+}
+
+void Collision::positionalCorrection(Manifold *m)
+{
+    Obj *a = m->a;
+    Obj *b = m->b;
+
+    const float percent = 0.8f; // correction strength
+    const float slop = 0.01f;   // penetration allowance
+
+    // Usa getInvMass()
+    float invMassA = a->getInvMass();
+    float invMassB = b->getInvMass();
+
+    float maxCorrection = 0.2f; // clamp
+    float correctionMagnitude = std::min(
+        std::max(m->penetration - slop, 0.0f),
+        maxCorrection
+    ) / (invMassA + invMassB) * percent;
+
+    Vec2 correction = {
+        correctionMagnitude * m->normal.x,
+        correctionMagnitude * m->normal.y
+    };
+
     if (!a->isStill())
-        a->setVel({a->getVel().x - (1 / a->getMass() * impulse.x), a->getVel().y - (1 / a->getMass() * impulse.y)});
-    if (!b->isStill())
-        b->setVel({b->getVel().x + (1 / b->getMass() * impulse.x), b->getVel().y + (1 / b->getMass() * impulse.y)});
-    if (a->isStill() && b->isStill())
     {
-        a->setVel({a->getVel().x - (1 / a->getMass() * impulse.x), a->getVel().y - (1 / a->getMass() * impulse.y)});
-        b->setVel({b->getVel().x + (1 / b->getMass() * impulse.x), b->getVel().y + (1 / b->getMass() * impulse.y)});
+        a->setPos({
+            a->getX() - correction.x * invMassA,
+            a->getY() - correction.y * invMassA
+        });
+    }
+
+    if (!b->isStill())
+    {
+        b->setPos({
+            b->getX() + correction.x * invMassB,
+            b->getY() + correction.y * invMassB
+        });
     }
 }
