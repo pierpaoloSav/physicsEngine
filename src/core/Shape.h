@@ -68,6 +68,7 @@ class Obj
 {    
 public:
     Obj(float mass, Vec2 vel, float e);
+    Obj(float mass, Vec2 vel, float e, float mus, float mud);
     virtual ~Obj() = default;
 
     virtual void update(float deltatime);
@@ -77,6 +78,8 @@ public:
     Vec2 getVel();
     Vec2 getForce();
     float getE();
+    float getMus();
+    float getMud();
     bool isStill();
 
     virtual float getX() = 0;
@@ -95,6 +98,8 @@ private:
     Vec2 m_vel;   //m/s (a metre is scaled by PIX_SCALE)
     Vec2 m_force; //N
     float m_e;     //generally from 0 to 1
+    float m_mus;
+    float m_mud;
     bool m_still;
 };
 

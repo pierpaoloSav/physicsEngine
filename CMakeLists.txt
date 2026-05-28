@@ -34,6 +34,8 @@ add_executable(${PROJECT_NAME} src/app/main.cpp
     src/app/Renderer.cpp
 
     src/core/physicsEngine.h
+    src/core/Scene.h
+    src/core/Scene.cpp
     src/core/Shape.h
     src/core/Shape.cpp
     src/core/Collision.h

@@ -25,6 +25,11 @@ inline Vec2 normalize(Vec2 normal)
     return r;
 }
 
+inline float magnitude(Vec2 v)
+{
+    return std::sqrt(v.x * v.x + v.y * v.y);
+}
+
 inline float dotProduct(Vec2 a, Vec2 b)
 {
     return a.x * b.x + a.y * b.y;

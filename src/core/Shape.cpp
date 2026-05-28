@@ -1,7 +1,14 @@
 #include "Shape.h"
 
 Obj::Obj(float mass, Vec2 vel, float e) :
-    m_massData(mass), m_vel(vel), m_force({0.0f, 0.0f}), m_e(e), m_still(false)
+    m_massData(mass), m_vel(vel), m_force({0.0f, 0.0f}), m_e(e), m_still(false),
+    m_mus(0.2f), m_mud(0.1f)
+{
+}
+
+Obj::Obj(float mass, Vec2 vel, float e, float mus, float mud) :
+    m_massData(mass), m_vel(vel), m_force({0.0f, 0.0f}), m_e(e), m_still(false), 
+    m_mus(mus), m_mud(mud)
 {
 }
 
@@ -41,6 +48,16 @@ Vec2 Obj::getForce()
 float Obj::getE()
 {
     return m_e;
+}
+
+float Obj::getMus()
+{
+    return m_mus;
+}
+
+float Obj::getMud()
+{
+    return m_mud;
 }
 
 bool Obj::isStill()

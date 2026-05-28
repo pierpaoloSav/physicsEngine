@@ -23,7 +23,7 @@ public:
 
     static bool collisionAABBeCircle(Manifold *m);
 
-    static void impulseResolution(Manifold *m, float deltatime);
+    static void impulseResolution(Manifold *m);
 
     static void positionalCorrection(Manifold *m);
 };

@@ -2,126 +2,76 @@
 
 Application::Application(int screenWidth, int screenHeight, const char* title) :
     window(screenWidth, screenHeight, title),
-       
-    frameStart(GetFrameTime())
+
+    scene(100, 4, 6, GetTime())
 {
-    objs.push_back(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, -100.0f}, {1000.0f, 5.0f}));
-    objs.back()->setStill(true);
-    objs.push_back(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, 715.0f}, {1000.0f, 1000.0f}));
-    objs.back()->setStill(true);
-    objs.push_back(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{-100.0f, 0.0f}, {5.0f, 1000.0f}));
-    objs.back()->setStill(true);
-    objs.push_back(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{995.0f, 0.0f}, {1100.0f, 1000.0f}));
-    objs.back()->setStill(true);
-    objs.push_back(new ObjAABB(2.0f,{0.0f,-8.7f},0.8f,{300,400},{400,500}));
-    objs.push_back(new ObjAABB(4.0f,{0.0f,0.0f},0.5f,{100,400},{200,500}));
-    objs.push_back(new ObjCircle(1.5f,{4.6f,1.8f},0.9f,100,200));
-    objs.push_back(new ObjCircle(2.5f,{-8.0f, 0.0f},0.8f,700,450));
-    objs.push_back(new ObjCircle(1.0f,{8.2f,-3.4f},0.85f,400,600));
+    // Setting the loop for the scene
+    scene.setAction([this]()
+    {
+        this->Loop();
+    });
+
+    scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, -100.0f}, {1000.0f, 5.0f}));
+    scene.getObjs().back()->setStill(true);
+    scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, 715.0f}, {1000.0f, 1000.0f}));
+    scene.getObjs().back()->setStill(true);
+    scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{-100.0f, 0.0f}, {5.0f, 1000.0f}));
+    scene.getObjs().back()->setStill(true);
+    scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{995.0f, 0.0f}, {1100.0f, 1000.0f}));
+    scene.getObjs().back()->setStill(true);
+    
+    // Manual small AABBs (stacked)
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{200,100},{230,130}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{240,100},{270,130}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{220,60},{250,90}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{260,60},{290,90}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{240,20},{270,50}));
+
+    // Line of boxes
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{400,100},{430,130}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{440,100},{470,130}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{480,100},{510,130}));
+    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{520,100},{550,130}));
+
+    // Circles falling from above
+    scene.addObj(new ObjCircle(0.8f,{2.0f,0.0f},0.3f,300,50));
+    scene.addObj(new ObjCircle(0.8f,{-2.0f,0.0f},0.3f,350,30));
+    scene.addObj(new ObjCircle(1.0f,{1.5f,0.0f},0.3f,450,40));
+    scene.addObj(new ObjCircle(1.2f,{-1.5f,0.0f},0.3f,500,20));
+
+    // Mixed interaction area
+    scene.addObj(new ObjCircle(1.0f,{3.0f,0.0f},0.4f,600,80));
+    scene.addObj(new ObjAABB(1.2f,{0.0f,0.0f},0.2f,{620,120},{660,160}));
+    scene.addObj(new ObjAABB(1.2f,{0.0f,0.0f},0.2f,{670,120},{710,160}));
+
+    // Add a moving block
+    movingBlock = new ObjAABB(1.0f,{0.0f,0.0f},0.8f,{200,300},{300,400});
+    scene.addObj(movingBlock);
 }
 
 Application::~Application()
 {
-    for (Obj *o : objs)
-        delete o;   
 }
 
 void Application::run()
 {
-    static float accumulator = 0.0f;
-
     while (window.isOpen())
     {
-        float currentTime = GetTime();
-
-        accumulator += currentTime - frameStart;
-        frameStart = currentTime;
-        if(accumulator > 0.2f)
-            accumulator = 0.2f;
-
-        while (accumulator > deltatime)
-        {
-            this->Loop();
-            accumulator -= deltatime;
-        }
+        scene.timeStepping(GetTime());
         this->Render();
     }
 }
 
 void Application::Loop()
 {
-    for (Obj *o : objs)
-    {
-        o->applyGravity();
-        o->update(deltatime);
-    }
-
-    // Try all the collisions
-    for (size_t i = 0; i < objs.size(); i++)
-    {
-        for (size_t j = i + 1; j < objs.size(); j++)
-        {
-            Obj* a = objs[i];
-            Obj* b = objs[j];
-
-            // AABB vs AABB
-            if (auto aabb1 = dynamic_cast<ObjAABB*>(a))
-            {
-                if (auto aabb2 = dynamic_cast<ObjAABB*>(b))
-                {
-                    Manifold m;
-                    m.a = aabb1;
-                    m.b = aabb2;
-                    if (Collision::collisionAABB(&m))
-                    {
-                        Collision::impulseResolution(&m, deltatime);
-                        Collision::positionalCorrection(&m);
-                    }
-                }
-
-                else if (auto circle = dynamic_cast<ObjCircle*>(b))
-                {
-                    Manifold m;
-                    m.a = aabb1;
-                    m.b = circle;
-                    if (Collision::collisionAABBeCircle(&m))
-                    {
-                        Collision::impulseResolution(&m, deltatime);
-                        Collision::positionalCorrection(&m);
-                    }
-                }
-
-            }
-
-            // Circle vs Circle
-            else if (auto circle1 = dynamic_cast<ObjCircle*>(a))
-            {
-                if (auto circle2 = dynamic_cast<ObjCircle*>(b))
-                {
-                    Manifold m;
-                    m.a = circle1;
-                    m.b = circle2;
-                    if (Collision::collisionCircles(&m))
-                    {
-                        Collision::impulseResolution(&m, deltatime);
-                        Collision::positionalCorrection(&m);
-                    }
-                }
-
-                else if (auto aabb = dynamic_cast<ObjAABB*>(b))
-                {
-                    Manifold m;
-                    m.a = aabb;
-                    m.b = circle1;
-                    if (Collision::collisionAABBeCircle(&m))
-                    {
-                        Collision::impulseResolution(&m, deltatime);
-                        Collision::positionalCorrection(&m);
-                    }
-                }
-            }
-        }
-    }    
+    if (IsKeyDown(KEY_W))
+        movingBlock->applyForce({0.0f, -50.0f});
+    if (IsKeyDown(KEY_S))
+        movingBlock->applyForce({0.0f, 50.0f});
+    if (IsKeyDown(KEY_A))
+        movingBlock->applyForce({-50.0f, 50.0f});
+    if (IsKeyDown(KEY_D))
+        movingBlock->applyForce({50.0f, 0.0f});
 }
 
 void Application::Render()
@@ -130,7 +80,7 @@ void Application::Render()
 
     ClearBackground(WHITE);
 
-    for (Obj *o : objs)
+    for (Obj *o : scene.getObjs())
     {
         if (dynamic_cast<ObjAABB*>(o))
         {

@@ -103,7 +103,7 @@ bool Collision::collisionAABBeCircle(Manifold *m)
     return true;
 }
 
-void Collision::impulseResolution(Manifold *m, float deltatime)
+void Collision::impulseResolution(Manifold *m)
 {
     Obj *a = m->a;
     Obj *b = m->b;
@@ -116,7 +116,8 @@ void Collision::impulseResolution(Manifold *m, float deltatime)
     float velAlongNormal = dotProduct(vAB, normal);
 
     // Do not resolve if velocities are separating 
-    if (velAlongNormal > 0)
+    // BUT still allow small correction when objects are already penetrating
+    if (velAlongNormal > 0 && m->penetration < 0.01f)
         return;
 
     float e = MIN(a->getE(), b->getE());
@@ -127,12 +128,31 @@ void Collision::impulseResolution(Manifold *m, float deltatime)
 
     // Calculate impulse
     float i = -(1 + e) * velAlongNormal / (invMassA + invMassB);
-
-    // Apply impulse as the change in velocity
+    
     Vec2 impulse = { i * normal.x, i * normal.y };
 
+    // Calculate the Friction (as an impulse)
+    Vec2 t = vAB - (normal * dotProduct(vAB, normal));
+    if (magnitude(t) != 0.0f)
+        t = normalize(t);
+    else
+        t = {0.0f, 0.0f};
+    float it = - dotProduct(vAB, t) / (invMassA + invMassB);
+
+    // Get static or dinamic friction
+    Vec2 frictionImpulse;
+    float mu = MIN(a->getMus(), b->getMus());
+    if (abs(it) < i * mu)
+        frictionImpulse = t * it;
+    else
+        frictionImpulse = t * (-i * MIN(a->getMud(), b->getMud()));
+
+    // Apply impulse as the change in velocity
     a->setVel(a->getVel() - impulse * invMassA);
     b->setVel(b->getVel() + impulse * invMassB);
+
+    a->setVel(a->getVel() - frictionImpulse * invMassA);
+    b->setVel(b->getVel() + frictionImpulse * invMassB);
 }
 
 void Collision::positionalCorrection(Manifold *m)
@@ -140,14 +160,14 @@ void Collision::positionalCorrection(Manifold *m)
     Obj *a = m->a;
     Obj *b = m->b;
 
-    const float percent = 0.8f; // correction strength
-    const float slop = 0.01f;   // penetration allowance
+    const float percent = 1.0f; // stronger correction for small objects
+    const float slop = 0.001f;  // smaller allowance to avoid sinking
 
     // Usa getInvMass()
     float invMassA = a->getInvMass();
     float invMassB = b->getInvMass();
 
-    float maxCorrection = 0.2f; // clamp
+    float maxCorrection = 1.0f; // allow larger corrections (important for small bodies)
     float correctionMagnitude = std::min(
         std::max(m->penetration - slop, 0.0f),
         maxCorrection
