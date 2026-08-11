@@ -107,6 +107,7 @@ class ObjAABB : public Obj
 {  
 public:
     ObjAABB(float mass, Vec2 vel, float e, Vec2 min, Vec2 max);
+    ObjAABB(float mass, Vec2 vel, float e, Vec2 min, Vec2 max, float mus, float mud);
 
     void update(float deltatime) override;
 
@@ -124,6 +125,7 @@ class ObjCircle : public Obj
 {
 public:
     ObjCircle(float mass, Vec2 vel, float e, float cX, float cY);
+    ObjCircle(float mass, Vec2 vel, float e, float cX, float cY, float mus, float mud);
 
     void update(float deltatime) override;
 

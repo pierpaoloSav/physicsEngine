@@ -1,5 +1,14 @@
 #include "Collision.h"
 
+/**
+ * @brief Checks whether two AABB shapes are colliding.
+ *
+ * Calculates the collision normal and penetration depth when a collision
+ * is detected.
+ *
+ * @param m Pointer to the manifold containing the two objects and collision data.
+ * @return true if the two AABBs are colliding, false otherwise.
+ */
 bool Collision::collisionAABB(Manifold *m)
 {
     AABB a = * dynamic_cast<AABB*>(m->a->getShape());
@@ -30,6 +39,15 @@ bool Collision::collisionAABB(Manifold *m)
     return true;
 }
 
+/**
+ * @brief Checks whether two circular shapes are colliding.
+ *
+ * Uses the distance between the circle centers and the sum of their radii
+ * to determine whether the circles overlap.
+ *
+ * @param m Pointer to the manifold containing the two objects and collision data.
+ * @return true if the circles are colliding, false otherwise.
+ */
 bool Collision::collisionCircles(Manifold *m)
 {
     Circle a = * dynamic_cast<Circle*>(m->a->getShape());
@@ -47,6 +65,16 @@ bool Collision::collisionCircles(Manifold *m)
     return true;
 }
 
+/**
+ * @brief Checks for a collision between an AABB and a circle.
+ *
+ * Finds the closest point on the AABB to the circle center and uses it to
+ * determine the collision normal and penetration depth. Handles both possible
+ * object orderings and the case where the circle center is inside the AABB.
+ *
+ * @param m Pointer to the manifold containing the two objects and collision data.
+ * @return true if the AABB and circle are colliding, false otherwise.
+ */
 bool Collision::collisionAABBeCircle(Manifold *m)
 {
     AABB a;
@@ -103,6 +131,15 @@ bool Collision::collisionAABBeCircle(Manifold *m)
     return true;
 }
 
+/**
+ * @brief Resolves a collision using impulse-based velocity correction.
+ *
+ * Calculates and applies the collision impulse using the coefficient of
+ * restitution and also applies a friction impulse using the friction
+ * coefficients of the two objects.
+ *
+ * @param m Pointer to the manifold containing the colliding objects and collision data.
+ */
 void Collision::impulseResolution(Manifold *m)
 {
     Obj *a = m->a;
@@ -155,6 +192,14 @@ void Collision::impulseResolution(Manifold *m)
     b->setVel(b->getVel() + frictionImpulse * invMassB);
 }
 
+/**
+ * @brief Corrects the positional overlap between two colliding objects.
+ *
+ * Applies a positional correction based on the penetration depth and the
+ * inverse masses of the two objects. Static objects are not moved.
+ *
+ * @param m Pointer to the manifold containing the colliding objects and collision data.
+ */
 void Collision::positionalCorrection(Manifold *m)
 {
     Obj *a = m->a;

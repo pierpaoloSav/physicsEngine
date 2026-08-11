@@ -105,6 +105,14 @@ ObjCircle::ObjCircle(float mass, Vec2 vel, float e, float cX, float cY) :
     m_shape.radius = 15;
 }
 
+ObjCircle::ObjCircle(float mass, Vec2 vel, float e, float cX, float cY, float mus, float mud) :
+    Obj(mass, vel, e, mus, mud)
+{
+    m_shape.c.x = cX;
+    m_shape.c.y = cY;
+    m_shape.radius = 15;
+}
+
 void ObjCircle::update(float deltatime)
 {
     Obj::update(deltatime);
@@ -138,6 +146,13 @@ void ObjCircle::setPos(Vec2 pos)
 //----------------//
 ObjAABB::ObjAABB(float mass, Vec2 vel, float e, Vec2 min, Vec2 max) :
     Obj(mass, vel, e)
+{
+    m_shape.min = min;
+    m_shape.max = max;
+}
+
+ObjAABB::ObjAABB(float mass, Vec2 vel, float e, Vec2 min, Vec2 max, float mus, float mud) :
+    Obj(mass, vel, e, mus, mud)
 {
     m_shape.min = min;
     m_shape.max = max;

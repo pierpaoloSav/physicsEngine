@@ -11,6 +11,7 @@ Application::Application(int screenWidth, int screenHeight, const char* title) :
         this->Loop();
     });
 
+    // Borders
     scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, -100.0f}, {1000.0f, 5.0f}));
     scene.getObjs().back()->setStill(true);
     scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{0.0f, 715.0f}, {1000.0f, 1000.0f}));
@@ -19,30 +20,6 @@ Application::Application(int screenWidth, int screenHeight, const char* title) :
     scene.getObjs().back()->setStill(true);
     scene.addObj(new ObjAABB(0.0f,{0.0f,0.0f},5.0f,{995.0f, 0.0f}, {1100.0f, 1000.0f}));
     scene.getObjs().back()->setStill(true);
-    
-    // Manual small AABBs (stacked)
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{200,100},{230,130}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{240,100},{270,130}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{220,60},{250,90}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{260,60},{290,90}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{240,20},{270,50}));
-
-    // Line of boxes
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{400,100},{430,130}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{440,100},{470,130}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{480,100},{510,130}));
-    scene.addObj(new ObjAABB(1.0f,{0.0f,0.0f},0.2f,{520,100},{550,130}));
-
-    // Circles falling from above
-    scene.addObj(new ObjCircle(0.8f,{2.0f,0.0f},0.3f,300,50));
-    scene.addObj(new ObjCircle(0.8f,{-2.0f,0.0f},0.3f,350,30));
-    scene.addObj(new ObjCircle(1.0f,{1.5f,0.0f},0.3f,450,40));
-    scene.addObj(new ObjCircle(1.2f,{-1.5f,0.0f},0.3f,500,20));
-
-    // Mixed interaction area
-    scene.addObj(new ObjCircle(1.0f,{3.0f,0.0f},0.4f,600,80));
-    scene.addObj(new ObjAABB(1.2f,{0.0f,0.0f},0.2f,{620,120},{660,160}));
-    scene.addObj(new ObjAABB(1.2f,{0.0f,0.0f},0.2f,{670,120},{710,160}));
 
     // Add a moving block
     movingBlock = new ObjAABB(1.0f,{0.0f,0.0f},0.8f,{200,300},{300,400});
@@ -57,6 +34,7 @@ void Application::run()
 {
     while (window.isOpen())
     {
+        HandleInput();
         scene.timeStepping(GetTime());
         this->Render();
     }
@@ -72,6 +50,72 @@ void Application::Loop()
         movingBlock->applyForce({-50.0f, 50.0f});
     if (IsKeyDown(KEY_D))
         movingBlock->applyForce({50.0f, 0.0f});
+}
+
+void Application::HandleInput()
+{
+    static std::mt19937 rng(std::random_device{}());
+    static std::uniform_real_distribution<float> posXDist(50.0f, 900.0f);
+    static std::uniform_real_distribution<float> posYDist(50.0f, 600.0f);
+    static std::uniform_real_distribution<float> sizeDist(20.0f, 100.0f);
+    static std::uniform_real_distribution<float> massDist(1.0f, 5.0f);
+    static std::uniform_real_distribution<float> eDist(0.0f, 0.7f);
+    static std::uniform_int_distribution<int> frictionDist(1, 10); // valori discreti, no 0
+
+    static bool friction = false;
+
+    if (IsKeyPressed(KEY_F))
+        friction = !friction;
+
+    if (IsKeyPressed(KEY_B))
+    {
+        float x = posXDist(rng);
+        float y = posYDist(rng);
+        float w = sizeDist(rng);
+        float h = sizeDist(rng);
+        float mass = massDist(rng);
+        float e = eDist(rng);
+
+        if (friction)
+        {
+            float mus = frictionDist(rng) / 10.0f;
+            float mud = frictionDist(rng) / 10.0f;
+
+            scene.addObj(new ObjAABB(mass, {0.0f, 0.0f}, e,
+                {x, y}, {x + w, y + h}, mus, mud));
+        }
+        else
+        {
+            scene.addObj(new ObjAABB(mass, {0.0f, 0.0f}, e,
+                {x, y}, {x + w, y + h}));
+        }
+    }
+
+    if (IsKeyPressed(KEY_C))
+    {
+        float cX = posXDist(rng);
+        float cY = posYDist(rng);
+        float mass = massDist(rng);
+        float e = eDist(rng);
+
+        if (friction)
+        {
+            float mus = frictionDist(rng) / 10.0f;
+            float mud = frictionDist(rng) / 10.0f;
+
+            scene.addObj(new ObjCircle(mass, {0.0f, 0.0f}, e, cX, cY, mus, mud));
+        }
+        else
+        {
+            scene.addObj(new ObjCircle(mass, {0.0f, 0.0f}, e, cX, cY));
+        }
+    }
+
+    if (IsKeyPressed(KEY_BACKSPACE))
+    {
+        std::vector<Obj*>& objs = scene.getObjs();
+        scene.removeObj(objs.back());
+    }
 }
 
 void Application::Render()

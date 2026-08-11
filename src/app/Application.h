@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <vector>
+#include <random>
 
 #include "physicsEngine.h"
 
@@ -17,6 +18,7 @@ public:
     void run();
 
 private:
+    void HandleInput();
     void Loop();
     void Render();
 

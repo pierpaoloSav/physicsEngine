@@ -3,7 +3,6 @@
 #include <raylib.h>
 #include "physicsEngine.h"
 
-//? template per gli shape draw
 class Renderer
 {  
 public:
